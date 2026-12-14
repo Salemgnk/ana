@@ -7,6 +7,7 @@ import {
   getClientToken,
   getOrganizerPin,
   rememberOrganizerSession,
+  rotateClientToken,
 } from './lib/local';
 
 function readUrlCode(): string | null {
@@ -15,7 +16,7 @@ function readUrlCode(): string | null {
 }
 
 export function App() {
-  const [clientToken] = useState(getClientToken);
+  const [clientToken, setClientToken] = useState(getClientToken);
   const [routeCode, setRouteCode] = useState<string | null>(readUrlCode);
   const [adminPin, setAdminPin] = useState<string | null>(() => {
     const c = readUrlCode();
@@ -64,6 +65,7 @@ export function App() {
     <ParticipantView
       code={routeCode}
       clientToken={clientToken}
+      onSwitchPerson={() => setClientToken(rotateClientToken())}
       onUnlockOrganizer={async (pin) => {
         try {
           const data = await api.adminGet(routeCode, pin);

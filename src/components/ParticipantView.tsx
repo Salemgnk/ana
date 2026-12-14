@@ -5,9 +5,11 @@ import {
   Copy,
   ExternalLink,
   KeyRound,
+  ShieldCheck,
   ShoppingBag,
   Smartphone,
   Trash2,
+  UserRoundCheck,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { getSavedName, saveName } from '../lib/local';
@@ -21,6 +23,7 @@ import { MenuBoard } from './MenuBoard';
 interface ParticipantViewProps {
   code: string;
   clientToken: string;
+  onSwitchPerson: () => void;
   onUnlockOrganizer: (pin: string) => Promise<boolean>;
   onGoHome: () => void;
 }
@@ -28,6 +31,7 @@ interface ParticipantViewProps {
 export function ParticipantView({
   code,
   clientToken,
+  onSwitchPerson,
   onUnlockOrganizer,
   onGoHome,
 }: ParticipantViewProps) {
@@ -323,8 +327,29 @@ export function ParticipantView({
           </section>
         )}
 
-        {/* Prénom */}
+        {/* Prénom & séparation utilisateur */}
         <section className="card p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/20 bg-mangue-soft px-3 py-2 text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 text-ink">
+              <ShieldCheck className="h-4 w-4 text-feuille shrink-0" />
+              Espace privé : tu ne vois que ta propre commande
+            </span>
+            {myOrders.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSwitchPerson();
+                  setPersonName('');
+                  setCart({});
+                  setNote('');
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-ink bg-white px-2 py-0.5 text-[11px] font-extrabold text-ink hover:bg-mangue"
+              >
+                <UserRoundCheck className="h-3 w-3" />
+                Changer de personne
+              </button>
+            )}
+          </div>
           <div>
             <label htmlFor="participant-name" className="label">
               Ton prénom

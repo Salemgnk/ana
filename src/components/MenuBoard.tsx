@@ -2,6 +2,7 @@ import { Flame, Leaf, Minus, Plus } from 'lucide-react';
 import { CATEGORY_LABELS } from '../data/menu';
 import type { Cart, MenuCategory, MenuItem } from '../types';
 import { CATEGORY_ORDER, formatFCFA } from '../utils/share';
+import { CategoryFoodIcon, DrinkIllustration } from './FoodArt';
 
 interface MenuBoardProps {
   menu: MenuItem[];
@@ -10,6 +11,17 @@ interface MenuBoardProps {
   onCategoryChange: (cat: MenuCategory) => void;
   onUpdateQty: (id: string, delta: number) => void;
   disabled?: boolean;
+}
+
+function getIngredientTags(name: string): string[] {
+  const lower = name.toLowerCase();
+  const tags: string[] = [];
+  if (lower.includes('jambon')) tags.push('🥓 Jambon');
+  if (lower.includes('poulet')) tags.push('🍗 Poulet');
+  if (lower.includes('viande')) tags.push('🥩 Viande hachée');
+  if (lower.includes('fromage')) tags.push('🧀 Fromage');
+  if (lower.includes('mayo')) tags.push('🥚 Mayo');
+  return tags;
 }
 
 export function MenuBoard({
@@ -48,12 +60,13 @@ export function MenuBoard({
               key={cat}
               type="button"
               onClick={() => onCategoryChange(cat)}
-              className={`btn px-2 py-2.5 text-xs sm:text-sm uppercase ${
+              className={`btn gap-1 px-1.5 py-2.5 text-[11px] sm:gap-2 sm:px-2 sm:text-sm uppercase ${
                 active
                   ? 'bg-ink text-white'
                   : 'bg-white text-ink hover:bg-mangue-soft'
               }`}
             >
+              <CategoryFoodIcon category={cat} className="h-5 w-5 shrink-0" />
               <span className="truncate">{CATEGORY_LABELS[cat]}</span>
               {count > 0 && (
                 <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-mangue px-1.5 text-[11px] font-extrabold text-ink border border-ink">
@@ -75,11 +88,14 @@ export function MenuBoard({
           {groups.map(([drinkName, variants]) => (
             <div key={drinkName} className="card p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-2xl uppercase leading-none text-ink">
-                  {drinkName}
-                </h3>
+                <div className="flex items-center gap-2.5">
+                  <DrinkIllustration name={drinkName} className="h-10 w-10 shrink-0" />
+                  <h3 className="font-display text-2xl uppercase leading-none text-ink">
+                    {drinkName}
+                  </h3>
+                </div>
                 <span className="rounded-md border-2 border-ink bg-bissap px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">
-                  Jus
+                  Frais
                 </span>
               </div>
 
@@ -135,22 +151,41 @@ export function MenuBoard({
             const sorted = [...variants].sort((a, b) =>
               a.spicy === b.spicy ? 0 : a.spicy ? -1 : 1,
             );
+            const tags = getIngredientTags(sandwichName);
             return (
               <div key={sandwichName} className="card p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span
-                      className={`inline-block rounded-md border border-ink px-2 py-0.5 text-[10px] font-extrabold uppercase mb-1 ${
-                        activeCategory === 'pain-sucre'
-                          ? 'bg-mangue-soft text-ink'
-                          : 'bg-ink text-white'
-                      }`}
-                    >
-                      {CATEGORY_LABELS[activeCategory]}
-                    </span>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <CategoryFoodIcon
+                        category={activeCategory}
+                        className="h-5 w-5 text-ink shrink-0"
+                      />
+                      <span
+                        className={`inline-block rounded-md border border-ink px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                          activeCategory === 'pain-sucre'
+                            ? 'bg-mangue-soft text-ink'
+                            : 'bg-ink text-white'
+                        }`}
+                      >
+                        {CATEGORY_LABELS[activeCategory]}
+                      </span>
+                    </div>
                     <h3 className="font-display text-xl uppercase leading-tight text-ink">
                       {sandwichName}
                     </h3>
+                    {tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {tags.map((t) => (
+                          <span
+                            key={t}
+                            className="rounded-md bg-mangue-soft/80 px-1.5 py-0.5 text-[11px] font-bold text-ink border border-ink/20"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <span className="price-tag">{formatFCFA(basePrice)}</span>
                 </div>

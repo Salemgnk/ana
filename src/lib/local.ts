@@ -14,6 +14,14 @@ export function getClientToken(): string {
   return token;
 }
 
+/** Crée un nouveau jeton isolé si une autre personne utilise le même téléphone. */
+export function rotateClientToken(): string {
+  const token = crypto.randomUUID();
+  localStorage.setItem(KEY_CLIENT_TOKEN, token);
+  localStorage.removeItem(KEY_NAME);
+  return token;
+}
+
 export function getSavedName(): string {
   return localStorage.getItem(KEY_NAME) ?? '';
 }
