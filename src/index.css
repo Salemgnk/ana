@@ -1,47 +1,155 @@
 @import "tailwindcss";
 
+@theme {
+  --color-ink: #1b1210;
+  --color-ink-soft: #5e5149;
+  --color-line: #e7e1d9;
+  --color-bissap: #8c1239;
+  --color-bissap-dark: #6e0d2c;
+  --color-piment: #ee4316;
+  --color-mangue: #ffc52e;
+  --color-mangue-soft: #fff3cf;
+  --color-feuille: #0f7b55;
+
+  --font-display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --font-sans: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --shadow-hard: 3px 3px 0 0 var(--color-ink);
+  --shadow-hard-lg: 5px 5px 0 0 var(--color-ink);
+}
+
 @layer base {
-  :root {
-    --bg-canvas: #faf7f2;
-    --bg-surface: #ffffff;
-    --bg-subtle: #f2ece2;
-    --ink-primary: #1c1613;
-    --ink-muted: #6e6259;
-    --accent-bissap: #9e1b43;
-    --accent-piment: #d94e1f;
-    --accent-herb: #1e6b4b;
-    --accent-gold: #c97f12;
-  }
-
   html {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: var(--bg-canvas);
-    color: var(--ink-primary);
+    background: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    font-feature-settings: 'tnum';
   }
 
-  h1, h2, h3, .font-display {
-    font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
+  :focus-visible {
+    outline: 3px solid var(--color-piment);
+    outline-offset: 2px;
   }
 
-  .font-mono-num {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-variant-numeric: tabular-nums;
+  input,
+  select,
+  textarea {
+    font: inherit;
   }
 }
 
-/* Perforated receipt bottom edge */
-.receipt-edge {
-  position: relative;
+@layer components {
+  /* L'auvent rayé du kiosque, avec ses festons */
+  .awning {
+    position: relative;
+    height: 22px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--color-bissap) 0 28px,
+      #fff 28px 56px
+    );
+    filter: drop-shadow(0 2px 0 var(--color-ink));
+    z-index: 1;
+  }
+  .awning::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -14px;
+    height: 14px;
+    background:
+      radial-gradient(circle at 14px 0, var(--color-bissap) 13.5px, transparent 14px) 0 0 / 56px 14px repeat-x,
+      radial-gradient(circle at 42px 0, #fff 13.5px, transparent 14px) 0 0 / 56px 14px repeat-x;
+  }
+
+  .card {
+    background: #fff;
+    border: 2px solid var(--color-ink);
+    border-radius: 16px;
+    box-shadow: var(--shadow-hard);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 12px;
+    padding: 0.7rem 1.1rem;
+    font-weight: 800;
+    font-size: 0.95rem;
+    letter-spacing: 0.01em;
+    box-shadow: var(--shadow-hard);
+    transition: transform 80ms ease, box-shadow 80ms ease;
+    user-select: none;
+  }
+  .btn:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .field {
+    width: 100%;
+    border: 2px solid var(--color-ink);
+    border-radius: 12px;
+    background: #fff;
+    padding: 0.75rem 0.9rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .field::placeholder {
+    color: #a39890;
+    font-weight: 500;
+  }
+  .field:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--color-mangue);
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* Étiquette de prix peinte */
+  .price-tag {
+    display: inline-block;
+    background: var(--color-mangue);
+    border: 2px solid var(--color-ink);
+    border-radius: 8px;
+    padding: 0.1rem 0.55rem;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    line-height: 1.35;
+    transform: rotate(-3deg);
+    box-shadow: 2px 2px 0 0 var(--color-ink);
+    white-space: nowrap;
+  }
+
+  .stamp {
+    display: inline-block;
+    border: 3px solid currentColor;
+    border-radius: 10px;
+    padding: 0.2rem 0.8rem;
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+    transform: rotate(-4deg);
+  }
 }
-.receipt-edge::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -10px;
-  height: 10px;
-  background-image: radial-gradient(circle at 10px 10px, var(--bg-canvas) 6px, transparent 6.5px);
-  background-size: 20px 10px;
-  background-repeat: repeat-x;
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
 }

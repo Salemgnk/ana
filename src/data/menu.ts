@@ -3,7 +3,7 @@ import type { MenuCategory, MenuItem } from '../types';
 export const CATEGORY_LABELS: Record<MenuCategory, string> = {
   'pain-sucre': 'Pain sucré',
   'pain-sale': 'Pain salé',
-  jus: 'Jus & Boissons',
+  jus: 'Jus',
 };
 
 export const INITIAL_MENU: MenuItem[] = [

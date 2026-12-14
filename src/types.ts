@@ -21,28 +21,29 @@ export interface OrderItem {
 
 export interface PersonOrder {
   id: string;
-  clientToken: string;
   personName: string;
   items: OrderItem[];
   note?: string;
   paid: boolean;
   amountGiven?: number;
   createdAt: number;
+  byOrganizer: boolean;
 }
 
-export interface OrderSession {
+export interface Session {
   id: string;
   code: string;
   title: string;
-  createdAt: number;
   status: 'open' | 'closed';
   deadline?: number;
   mobileMoneyInfo?: string;
   mobileMoneyLink?: string;
-  adminPin: string;
-  menu?: MenuItem[];
-  orders: PersonOrder[];
+  menu: MenuItem[];
+  createdAt: number;
 }
+
+/** Quantités sélectionnées dans le panier, indexées par id d'article du menu. */
+export type Cart = Record<string, number>;
 
 export interface GroupedTallyItem {
   key: string;
