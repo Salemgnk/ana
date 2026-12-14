@@ -8,6 +8,7 @@ import {
   getOrganizerPin,
   rememberOrganizerSession,
   rotateClientToken,
+  switchToProfile,
 } from './lib/local';
 
 function readUrlCode(): string | null {
@@ -66,6 +67,7 @@ export function App() {
       code={routeCode}
       clientToken={clientToken}
       onSwitchPerson={() => setClientToken(rotateClientToken())}
+      onSelectProfile={(profile) => setClientToken(switchToProfile(profile))}
       onUnlockOrganizer={async (pin) => {
         try {
           const data = await api.adminGet(routeCode, pin);

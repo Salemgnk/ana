@@ -9,10 +9,16 @@ import {
   ShoppingBag,
   Smartphone,
   Trash2,
-  UserRoundCheck,
+  UserPlus,
+  X,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import { getSavedName, saveName } from '../lib/local';
+import {
+  getLocalProfiles,
+  getSavedName,
+  saveName,
+  type LocalProfile,
+} from '../lib/local';
 import { useParticipant } from '../hooks/useSession';
 import { formatRemaining, formatTime, isSessionOpen, useNow } from '../hooks/useNow';
 import type { Cart, MenuCategory } from '../types';
@@ -24,6 +30,7 @@ interface ParticipantViewProps {
   code: string;
   clientToken: string;
   onSwitchPerson: () => void;
+  onSelectProfile: (profile: LocalProfile) => void;
   onUnlockOrganizer: (pin: string) => Promise<boolean>;
   onGoHome: () => void;
 }
@@ -32,6 +39,7 @@ export function ParticipantView({
   code,
   clientToken,
   onSwitchPerson,
+  onSelectProfile,
   onUnlockOrganizer,
   onGoHome,
 }: ParticipantViewProps) {
@@ -42,6 +50,7 @@ export function ParticipantView({
   const now = useNow();
 
   const [personName, setPersonName] = useState(getSavedName);
+  const [profiles, setProfiles] = useState<LocalProfile[]>(getLocalProfiles);
   const [note, setNote] = useState('');
   const [cart, setCart] = useState<Cart>({});
   const [activeCategory, setActiveCategory] = useState<MenuCategory>('pain-sucre');
@@ -81,6 +90,7 @@ export function ParticipantView({
     setActionError(null);
     try {
       saveName(personName);
+      setProfiles(getLocalProfiles());
       await api.placeOrder(code, clientToken, personName.trim(), lines, note);
       setCart({});
       setNote('');
@@ -119,7 +129,7 @@ export function ParticipantView({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white">
+      <div className="min-h-screen">
         <KioskHeader eyebrow="ANA KIOSQUE" title="Chargement..." />
         <p className="mx-auto max-w-2xl px-4 py-12 text-center font-bold text-ink-soft">
           Récupération du menu en cours...
@@ -130,7 +140,7 @@ export function ParticipantView({
 
   if (error || !session) {
     return (
-      <div className="min-h-screen bg-white">
+      <div className="min-h-screen">
         <KioskHeader eyebrow="ANA KIOSQUE" title="Session introuvable" />
         <div className="mx-auto max-w-md px-4 py-10">
           <div className="card p-6 text-center space-y-4">
@@ -149,9 +159,11 @@ export function ParticipantView({
   const open = isSessionOpen(session, now);
   const summary = cartSummary(session.menu, cart);
   const hasMomo = Boolean(session.mobileMoneyInfo || session.mobileMoneyLink);
+  const selectedMenuItems = session.menu.filter((m) => (cart[m.id] ?? 0) > 0);
+  const otherProfiles = profiles.filter((p) => p.token !== clientToken);
 
   return (
-    <div className="min-h-screen bg-white pb-36">
+    <div className="min-h-screen pb-44">
       <KioskHeader
         eyebrow={`SESSION ${session.code}`}
         title={session.title}
@@ -188,7 +200,7 @@ export function ParticipantView({
         </div>
       </KioskHeader>
 
-      <main className="mx-auto max-w-2xl px-4 pt-6 space-y-6">
+      <main className="mx-auto max-w-2xl px-4 pt-5 space-y-5">
         {!open && (
           <div className="card bg-[#FFE7DF] p-4 text-sm font-extrabold text-piment">
             Les commandes sont clôturées pour cette session.
@@ -207,13 +219,13 @@ export function ParticipantView({
           </div>
         )}
 
-        {/* Ma commande (isolée) */}
+        {/* Ma commande (isolée par clientToken) */}
         {myOrders.length > 0 && (
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-2xl uppercase">Ma commande</h2>
               <span className="text-xs font-bold text-ink-soft">
-                Visible uniquement par toi &amp; l&apos;organisateur
+                Espace privé · visible par toi &amp; l&apos;organisateur
               </span>
             </div>
 
@@ -327,29 +339,53 @@ export function ParticipantView({
           </section>
         )}
 
-        {/* Prénom & séparation utilisateur */}
+        {/* Identité & Séparation utilisateur */}
         <section className="card p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/20 bg-mangue-soft px-3 py-2 text-xs font-bold">
             <span className="inline-flex items-center gap-1.5 text-ink">
               <ShieldCheck className="h-4 w-4 text-feuille shrink-0" />
-              Espace privé : tu ne vois que ta propre commande
+              {personName.trim()
+                ? `Connecté : ${personName.trim()} (espace isolé)`
+                : 'Un seul lien pour le groupe · chacun a son espace privé'}
             </span>
-            {myOrders.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  onSwitchPerson();
-                  setPersonName('');
-                  setCart({});
-                  setNote('');
-                }}
-                className="inline-flex items-center gap-1 rounded-lg border border-ink bg-white px-2 py-0.5 text-[11px] font-extrabold text-ink hover:bg-mangue"
-              >
-                <UserRoundCheck className="h-3 w-3" />
-                Changer de personne
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                onSwitchPerson();
+                setPersonName('');
+                setCart({});
+                setNote('');
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-ink bg-white px-2.5 py-1 text-[11px] font-extrabold text-ink hover:bg-mangue"
+            >
+              <UserPlus className="h-3 w-3" />
+              Autre personne
+            </button>
           </div>
+
+          {otherProfiles.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-extrabold uppercase text-ink-soft">
+                Profils sur ce tel :
+              </span>
+              {otherProfiles.map((p) => (
+                <button
+                  key={p.token}
+                  type="button"
+                  onClick={() => {
+                    onSelectProfile(p);
+                    setPersonName(p.name);
+                    setCart({});
+                    setNote('');
+                  }}
+                  className="rounded-lg border border-ink bg-white px-2.5 py-0.5 text-xs font-extrabold hover:bg-mangue-soft"
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div>
             <label htmlFor="participant-name" className="label">
               Ton prénom
@@ -394,35 +430,59 @@ export function ParticipantView({
         />
       </main>
 
-      {/* Sticky Bottom Cart */}
+      {/* Sticky Bottom Cart + Aperçu rapide */}
       <div className="fixed bottom-0 left-0 right-0 z-30 border-t-2 border-ink bg-mangue px-4 py-3">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-white">
-              <ShoppingBag className="h-5 w-5 text-bissap" />
+        <div className="mx-auto max-w-2xl space-y-2">
+          {selectedMenuItems.length > 0 && (
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {selectedMenuItems.map((item) => (
+                <span
+                  key={item.id}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-ink bg-white px-2 py-0.5 text-[11px] font-extrabold"
+                >
+                  {cart[item.id]}× {item.name}
+                  {item.variantLabel ? ` (${item.variantLabel})` : ''}
+                  <button
+                    type="button"
+                    aria-label={`Retirer ${item.name}`}
+                    onClick={() => updateQty(item.id, -(cart[item.id] ?? 0))}
+                    className="text-piment hover:text-ink"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
             </div>
-            <div>
-              <p className="text-[11px] font-extrabold uppercase text-ink-soft">
-                {summary.count} article{summary.count > 1 ? 's' : ''}
-              </p>
-              <p className="font-display text-2xl leading-none text-ink">
-                {formatFCFA(summary.total)}
-              </p>
-            </div>
-          </div>
+          )}
 
-          <button
-            type="button"
-            disabled={!open || summary.count === 0 || submitting}
-            onClick={handleOrder}
-            className="btn bg-bissap text-white uppercase px-5 py-3"
-          >
-            {submitting
-              ? 'Envoi...'
-              : open
-                ? 'Valider ma commande'
-                : 'Clôturé'}
-          </button>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-white">
+                <ShoppingBag className="h-5 w-5 text-bissap" />
+              </div>
+              <div>
+                <p className="text-[11px] font-extrabold uppercase text-ink-soft">
+                  {summary.count} article{summary.count > 1 ? 's' : ''}
+                </p>
+                <p className="font-display text-2xl leading-none text-ink">
+                  {formatFCFA(summary.total)}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={!open || summary.count === 0 || submitting}
+              onClick={handleOrder}
+              className="btn bg-bissap text-white uppercase px-5 py-3"
+            >
+              {submitting
+                ? 'Envoi...'
+                : open
+                  ? 'Valider ma commande'
+                  : 'Clôturé'}
+            </button>
+          </div>
         </div>
       </div>
 

@@ -2,8 +2,14 @@
 
 const KEY_CLIENT_TOKEN = 'ana.clientToken';
 const KEY_NAME = 'ana.name';
+const KEY_PROFILES = 'ana.profiles';
 const KEY_ORGANIZER = 'ana.organizerSessions';
 const KEY_MOMO = 'ana.momoDefaults';
+
+export interface LocalProfile {
+  name: string;
+  token: string;
+}
 
 export function getClientToken(): string {
   let token = localStorage.getItem(KEY_CLIENT_TOKEN);
@@ -14,20 +20,46 @@ export function getClientToken(): string {
   return token;
 }
 
-/** Crée un nouveau jeton isolé si une autre personne utilise le même téléphone. */
-export function rotateClientToken(): string {
-  const token = crypto.randomUUID();
-  localStorage.setItem(KEY_CLIENT_TOKEN, token);
-  localStorage.removeItem(KEY_NAME);
-  return token;
-}
-
 export function getSavedName(): string {
   return localStorage.getItem(KEY_NAME) ?? '';
 }
 
 export function saveName(name: string) {
-  localStorage.setItem(KEY_NAME, name.trim());
+  const clean = name.trim();
+  localStorage.setItem(KEY_NAME, clean);
+  if (clean) {
+    const token = getClientToken();
+    const profiles = getLocalProfiles().filter(
+      (p) => p.token !== token && p.name.toLowerCase() !== clean.toLowerCase(),
+    );
+    localStorage.setItem(
+      KEY_PROFILES,
+      JSON.stringify([{ name: clean, token }, ...profiles].slice(0, 12)),
+    );
+  }
+}
+
+export function getLocalProfiles(): LocalProfile[] {
+  try {
+    const raw = localStorage.getItem(KEY_PROFILES);
+    return raw ? (JSON.parse(raw) as LocalProfile[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function switchToProfile(profile: LocalProfile): string {
+  localStorage.setItem(KEY_CLIENT_TOKEN, profile.token);
+  localStorage.setItem(KEY_NAME, profile.name);
+  return profile.token;
+}
+
+/** Crée un nouveau jeton isolé pour une autre personne sur le même téléphone. */
+export function rotateClientToken(): string {
+  const token = crypto.randomUUID();
+  localStorage.setItem(KEY_CLIENT_TOKEN, token);
+  localStorage.removeItem(KEY_NAME);
+  return token;
 }
 
 export interface OrganizerSessionRef {

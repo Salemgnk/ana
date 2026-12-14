@@ -60,14 +60,14 @@ export function MenuBoard({
               key={cat}
               type="button"
               onClick={() => onCategoryChange(cat)}
-              className={`btn gap-1 px-1.5 py-2.5 text-[11px] sm:gap-2 sm:px-2 sm:text-sm uppercase ${
+              className={`btn gap-1 px-1.5 py-2.5 text-[10.5px] sm:gap-2 sm:px-2 sm:text-sm uppercase ${
                 active
                   ? 'bg-ink text-white'
                   : 'bg-white text-ink hover:bg-mangue-soft'
               }`}
             >
-              <CategoryFoodIcon category={cat} className="h-5 w-5 shrink-0" />
-              <span className="truncate">{CATEGORY_LABELS[cat]}</span>
+              <CategoryFoodIcon category={cat} className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+              <span className="whitespace-nowrap">{CATEGORY_LABELS[cat]}</span>
               {count > 0 && (
                 <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-mangue px-1.5 text-[11px] font-extrabold text-ink border border-ink">
                   {count}

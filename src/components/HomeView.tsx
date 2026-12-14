@@ -84,7 +84,7 @@ export function HomeView({ onOpenOrganizer, onJoinSession }: HomeViewProps) {
   };
 
   return (
-    <div className="min-h-screen bg-white pb-16">
+    <div className="min-h-screen pb-16">
       <KioskHeader eyebrow="KIOSQUE À COMMANDES" title="ANA">
         <p className="text-sm font-bold text-ink">
           Centralise les commandes de pain sucré, pain salé et jus — fini les

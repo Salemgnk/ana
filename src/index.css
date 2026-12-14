@@ -20,7 +20,7 @@
 
 @layer base {
   html {
-    background: #fff;
+    background: #faf6ee;
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;

@@ -288,7 +288,7 @@ export function OrganizerView({
   };
 
   return (
-    <div className="min-h-screen bg-white pb-16">
+    <div className="min-h-screen pb-16">
       <KioskHeader
         eyebrow={`ADMIN · ${session.code}`}
         title={session.title}
