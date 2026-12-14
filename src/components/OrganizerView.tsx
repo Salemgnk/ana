@@ -8,6 +8,7 @@ import {
   Lock,
   LockOpen,
   MessageCircle,
+  Phone,
   Plus,
   ReceiptText,
   RotateCcw,
@@ -81,6 +82,7 @@ export function OrganizerView({
 
   // Add order for someone else
   const [addName, setAddName] = useState('');
+  const [addPhone, setAddPhone] = useState('');
   const [addNote, setAddNote] = useState('');
   const [addPaid, setAddPaid] = useState(false);
   const [addCart, setAddCart] = useState<Cart>({});
@@ -168,6 +170,7 @@ export function OrganizerView({
 
   const open = isSessionOpen(session, now);
   const participantUrl = `${window.location.origin}${window.location.pathname}?s=${session.code}`;
+  const adminUrl = `${participantUrl}&admin=1`;
   const addSummary = cartSummary(session.menu, addCart);
 
   const handleToggleStatus = async () => {
@@ -217,10 +220,12 @@ export function OrganizerView({
         pin,
         addName.trim() || 'Anonyme',
         lines,
+        addPhone.trim() || undefined,
         addNote,
         addPaid,
       );
       setAddName('');
+      setAddPhone('');
       setAddNote('');
       setAddPaid(false);
       setAddCart({});
@@ -596,6 +601,17 @@ export function OrganizerView({
                         <h3 className="font-display text-xl uppercase">
                           {o.personName}
                         </h3>
+                        {o.whatsappPhone && (
+                          <a
+                            href={`https://wa.me/${o.whatsappPhone.replace(/\D/g, '')}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-extrabold text-feuille hover:underline"
+                          >
+                            <Phone className="h-3 w-3" />
+                            {o.whatsappPhone}
+                          </a>
+                        )}
                         <p className="font-display text-xl text-bissap">
                           {formatFCFA(total)}
                         </p>
@@ -670,18 +686,33 @@ export function OrganizerView({
         {tab === 'add' && (
           <div className="space-y-4 pb-24">
             <div className="card p-4 space-y-3">
-              <div>
-                <label htmlFor="admin-add-name" className="label">
-                  Prénom de la personne
-                </label>
-                <input
-                  id="admin-add-name"
-                  type="text"
-                  value={addName}
-                  onChange={(e) => setAddName(e.target.value)}
-                  placeholder="Ex: Moussa"
-                  className="field"
-                />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="admin-add-name" className="label">
+                    Prénom de la personne
+                  </label>
+                  <input
+                    id="admin-add-name"
+                    type="text"
+                    value={addName}
+                    onChange={(e) => setAddName(e.target.value)}
+                    placeholder="Ex: Moussa"
+                    className="field"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="admin-add-phone" className="label">
+                    WhatsApp (optionnel)
+                  </label>
+                  <input
+                    id="admin-add-phone"
+                    type="tel"
+                    value={addPhone}
+                    onChange={(e) => setAddPhone(e.target.value)}
+                    placeholder="Ex: 07 00 00 00 00"
+                    className="field"
+                  />
+                </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <input
@@ -940,6 +971,28 @@ export function OrganizerView({
                 <MessageCircle className="h-4 w-4" />
                 Envoyer le lien sur WhatsApp
               </button>
+
+              <div className="border-t border-line pt-3 space-y-1.5">
+                <p className="text-[11px] font-extrabold uppercase text-ink-soft">
+                  Ton lien organisateur (avec PIN) :
+                </p>
+                <div className="flex items-center gap-2 rounded-xl border border-ink bg-white px-3 py-1.5">
+                  <span className="flex-1 truncate text-xs font-bold text-ink-soft">
+                    {adminUrl}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(adminUrl);
+                      showToast('Lien organisateur copié !');
+                    }}
+                    className="btn bg-mangue px-2.5 py-1 text-xs"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copier
+                  </button>
+                </div>
+              </div>
             </section>
 
             <form onSubmit={handleSaveSettings} className="card p-4 space-y-3">

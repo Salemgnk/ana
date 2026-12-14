@@ -30,31 +30,26 @@ function useLiveLoader(code: string, load: () => Promise<void>) {
   }, [code]);
 }
 
-export function useParticipant(code: string, clientToken: string) {
+export function useParticipant(code: string) {
   const [session, setSession] = useState<Session | null>(null);
-  const [myOrders, setMyOrders] = useState<PersonOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [s, orders] = await Promise.all([
-        api.getSession(code),
-        api.getMyOrders(code, clientToken),
-      ]);
+      const s = await api.getSession(code);
       setSession(s);
-      setMyOrders(orders);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Connexion impossible.');
     } finally {
       setLoading(false);
     }
-  }, [code, clientToken]);
+  }, [code]);
 
   useLiveLoader(code, load);
 
-  return { session, myOrders, loading, error, reload: load };
+  return { session, loading, error, reload: load };
 }
 
 export function useOrganizer(code: string, pin: string) {

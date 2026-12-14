@@ -22,6 +22,7 @@ export interface OrderItem {
 export interface PersonOrder {
   id: string;
   personName: string;
+  whatsappPhone?: string;
   items: OrderItem[];
   note?: string;
   paid: boolean;

@@ -16,6 +16,7 @@ interface SessionRow {
 interface OrderRow {
   id: string;
   person_name: string;
+  whatsapp_phone?: string | null;
   items: OrderItem[];
   note: string | null;
   paid: boolean;
@@ -42,6 +43,7 @@ function toOrder(row: OrderRow): PersonOrder {
   return {
     id: row.id,
     personName: row.person_name,
+    whatsappPhone: row.whatsapp_phone ?? undefined,
     items: Array.isArray(row.items) ? row.items : [],
     note: row.note ?? undefined,
     paid: row.paid,
@@ -65,38 +67,22 @@ export const api = {
     return toSession(await rpc<SessionRow>('get_session', { p_code: code }));
   },
 
-  async getMyOrders(code: string, clientToken: string) {
-    const rows = await rpc<OrderRow[]>('get_my_orders', {
-      p_code: code,
-      p_client_token: clientToken,
-    });
-    return rows.map(toOrder);
-  },
-
   async placeOrder(
     code: string,
-    clientToken: string,
     personName: string,
+    whatsappPhone: string,
     items: CartLine[],
     note?: string,
   ) {
     return toOrder(
       await rpc<OrderRow>('place_order', {
         p_code: code,
-        p_client_token: clientToken,
         p_person_name: personName,
+        p_whatsapp_phone: whatsappPhone,
         p_items: items,
         p_note: note ?? null,
       }),
     );
-  },
-
-  async cancelMyOrder(code: string, clientToken: string, orderId: string) {
-    await rpc('cancel_my_order', {
-      p_code: code,
-      p_client_token: clientToken,
-      p_order_id: orderId,
-    });
   },
 
   async createSession(input: {
@@ -132,6 +118,7 @@ export const api = {
     pin: string,
     personName: string,
     items: CartLine[],
+    whatsappPhone: string | undefined,
     note: string | undefined,
     paid: boolean,
   ) {
@@ -141,6 +128,7 @@ export const api = {
         p_pin: pin,
         p_person_name: personName,
         p_items: items,
+        p_whatsapp_phone: whatsappPhone ?? null,
         p_note: note ?? null,
         p_paid: paid,
       }),
