@@ -1,65 +1,14 @@
-/** Données gardées uniquement sur ce téléphone. */
+/** Données d'organisateur gardées uniquement sur ce téléphone. */
 
-const KEY_CLIENT_TOKEN = 'ana.clientToken';
-const KEY_NAME = 'ana.name';
-const KEY_PROFILES = 'ana.profiles';
 const KEY_ORGANIZER = 'ana.organizerSessions';
 const KEY_MOMO = 'ana.momoDefaults';
 
-export interface LocalProfile {
-  name: string;
-  token: string;
-}
+export const MIN_PIN_LENGTH = 6;
 
-export function getClientToken(): string {
-  let token = localStorage.getItem(KEY_CLIENT_TOKEN);
-  if (!token) {
-    token = crypto.randomUUID();
-    localStorage.setItem(KEY_CLIENT_TOKEN, token);
-  }
-  return token;
-}
-
-export function getSavedName(): string {
-  return localStorage.getItem(KEY_NAME) ?? '';
-}
-
-export function saveName(name: string) {
-  const clean = name.trim();
-  localStorage.setItem(KEY_NAME, clean);
-  if (clean) {
-    const token = getClientToken();
-    const profiles = getLocalProfiles().filter(
-      (p) => p.token !== token && p.name.toLowerCase() !== clean.toLowerCase(),
-    );
-    localStorage.setItem(
-      KEY_PROFILES,
-      JSON.stringify([{ name: clean, token }, ...profiles].slice(0, 12)),
-    );
-  }
-}
-
-export function getLocalProfiles(): LocalProfile[] {
-  try {
-    const raw = localStorage.getItem(KEY_PROFILES);
-    return raw ? (JSON.parse(raw) as LocalProfile[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function switchToProfile(profile: LocalProfile): string {
-  localStorage.setItem(KEY_CLIENT_TOKEN, profile.token);
-  localStorage.setItem(KEY_NAME, profile.name);
-  return profile.token;
-}
-
-/** Crée un nouveau jeton isolé pour une autre personne sur le même téléphone. */
-export function rotateClientToken(): string {
-  const token = crypto.randomUUID();
-  localStorage.setItem(KEY_CLIENT_TOKEN, token);
-  localStorage.removeItem(KEY_NAME);
-  return token;
+/** PIN à 6 chiffres tiré au hasard : un PIN par défaut commun serait deviné par le groupe. */
+export function randomPin(): string {
+  const [n] = crypto.getRandomValues(new Uint32Array(1));
+  return String(n % 1_000_000).padStart(6, '0');
 }
 
 export interface OrganizerSessionRef {

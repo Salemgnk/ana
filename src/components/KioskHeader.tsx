@@ -24,14 +24,13 @@ export function KioskHeader({
         <div className="mx-auto flex max-w-2xl items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             {eyebrow && (
-              <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-bissap">
+              <p className="text-sm font-bold text-bissap break-words">
                 {eyebrow}
               </p>
             )}
-            <h1 className="mt-0.5 font-display text-[2.1rem] uppercase leading-[0.95] break-words sm:text-5xl">
+            <h1 className="mt-0.5 font-display text-[2.1rem] uppercase leading-[1.15] break-words sm:text-5xl">
               {title}
             </h1>
-            {children && <div className="mt-3">{children}</div>}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {showFoodArt && !action && (
@@ -40,6 +39,7 @@ export function KioskHeader({
             {action}
           </div>
         </div>
+        {children && <div className="mx-auto mt-3 max-w-2xl">{children}</div>}
       </div>
     </header>
   );

@@ -1,9 +1,7 @@
 import { CATEGORY_LABELS } from '../data/menu';
 import type {
-  Cart,
   GroupedTallyItem,
   MenuCategory,
-  MenuItem,
   OrderItem,
   PersonOrder,
 } from '../types';
@@ -16,23 +14,6 @@ export function formatFCFA(amount: number): string {
 
 export function getOrderTotal(items: OrderItem[]): number {
   return items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-}
-
-export function cartLines(cart: Cart) {
-  return Object.entries(cart)
-    .filter(([, q]) => q > 0)
-    .map(([menuItemId, quantity]) => ({ menuItemId, quantity }));
-}
-
-export function cartSummary(menu: MenuItem[], cart: Cart) {
-  let total = 0;
-  let count = 0;
-  for (const item of menu) {
-    const q = cart[item.id] ?? 0;
-    total += q * item.price;
-    count += q;
-  }
-  return { total, count };
 }
 
 /** Libellé court sans le préfixe de catégorie. */

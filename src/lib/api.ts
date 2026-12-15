@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type { MenuItem, OrderItem, PersonOrder, Session } from '../types';
+import type { Person } from './spaces';
 
 interface SessionRow {
   id: string;
@@ -53,34 +54,88 @@ function toOrder(row: OrderRow): PersonOrder {
   };
 }
 
+export class ApiError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+/** Le PIN enregistré n'est plus bon (ou trop d'essais) : inutile d'insister. */
+export function isPinError(err: unknown): boolean {
+  return err instanceof ApiError && (err.code === 'PIN_INCORRECT' || err.code === 'PIN_LOCKED');
+}
+
+export function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : 'Connexion impossible.';
+}
+
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   if (!supabase) throw new Error('Supabase n’est pas configuré.');
   const { data, error } = await supabase.rpc(fn, args);
-  if (error) throw new Error(error.message);
+  if (error) {
+    const offline = /fetch|network/i.test(error.message);
+    throw new ApiError(
+      offline ? 'Connexion impossible. Vérifie ton réseau et réessaie.' : error.message,
+      error.code,
+    );
+  }
   return data as T;
 }
 
 type CartLine = Pick<OrderItem, 'menuItemId' | 'quantity'>;
+
+export interface SessionPatch {
+  title?: string;
+  status?: 'open' | 'closed';
+  deadline?: number | null;
+  mobileMoneyInfo?: string | null;
+  mobileMoneyLink?: string | null;
+  menu?: MenuItem[];
+  newPin?: string;
+}
 
 export const api = {
   async getSession(code: string) {
     return toSession(await rpc<SessionRow>('get_session', { p_code: code }));
   },
 
-  async placeOrder(
+  async getMyOrders(code: string, token: string) {
+    const rows = await rpc<OrderRow[]>('get_my_orders', {
+      p_code: code,
+      p_client_token: token,
+    });
+    return rows.map(toOrder);
+  },
+
+  async placeMyOrder(code: string, person: Person, items: CartLine[], note: string) {
+    return toOrder(
+      await rpc<OrderRow>('place_my_order', {
+        p_code: code,
+        p_client_token: person.token,
+        p_person_name: person.name,
+        p_whatsapp_phone: person.phone,
+        p_items: items,
+        p_note: note,
+      }),
+    );
+  },
+
+  async updateMyOrder(
     code: string,
-    personName: string,
-    whatsappPhone: string,
+    token: string,
+    orderId: string,
     items: CartLine[],
-    note?: string,
+    note: string,
   ) {
     return toOrder(
-      await rpc<OrderRow>('place_order', {
+      await rpc<OrderRow>('update_my_order', {
         p_code: code,
-        p_person_name: personName,
-        p_whatsapp_phone: whatsappPhone,
+        p_client_token: token,
+        p_order_id: orderId,
         p_items: items,
-        p_note: note ?? null,
+        p_note: note,
       }),
     );
   },
@@ -163,15 +218,7 @@ export const api = {
   async adminUpdateSession(
     code: string,
     pin: string,
-    patch: {
-      title?: string;
-      status?: 'open' | 'closed';
-      deadline?: number | null;
-      mobileMoneyInfo?: string | null;
-      mobileMoneyLink?: string | null;
-      menu?: MenuItem[];
-      newPin?: string;
-    },
+    patch: SessionPatch,
   ) {
     const dbPatch: Record<string, unknown> = {};
     if (patch.title !== undefined) dbPatch.title = patch.title;

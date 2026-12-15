@@ -6,11 +6,15 @@ import {
   forgetOrganizerSession,
   getMomoDefaults,
   getOrganizerSessions,
+  MIN_PIN_LENGTH,
+  randomPin,
   rememberOrganizerSession,
   type OrganizerSessionRef,
 } from '../lib/local';
 import { isSupabaseConfigured } from '../lib/supabase';
+import { parseDeadline } from '../utils/time';
 import { KioskHeader } from './KioskHeader';
+import { Notice } from './ui/Notice';
 
 interface HomeViewProps {
   onOpenOrganizer: (code: string, pin: string) => void;
@@ -29,7 +33,7 @@ function defaultTitle(): string {
 export function HomeView({ onOpenOrganizer, onJoinSession }: HomeViewProps) {
   const momo = getMomoDefaults();
   const [title, setTitle] = useState(defaultTitle);
-  const [pin, setPin] = useState('1234');
+  const [pin, setPin] = useState(randomPin);
   const [deadlineTime, setDeadlineTime] = useState('');
   const [momoInfo, setMomoInfo] = useState(momo.info);
   const [momoLink, setMomoLink] = useState(momo.link);
@@ -41,20 +45,14 @@ export function HomeView({ onOpenOrganizer, onJoinSession }: HomeViewProps) {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pin.trim().length < 4) {
-      setError('Le code PIN doit faire au moins 4 caractères.');
+    if (pin.trim().length < MIN_PIN_LENGTH) {
+      setError(`Le code PIN doit faire au moins ${MIN_PIN_LENGTH} caractères.`);
       return;
     }
     setCreating(true);
     setError(null);
     try {
-      let deadline: number | undefined;
-      if (deadlineTime) {
-        const [hh, mm] = deadlineTime.split(':').map(Number);
-        const d = new Date();
-        d.setHours(hh, mm, 0, 0);
-        deadline = d.getTime();
-      }
+      const deadline = parseDeadline(deadlineTime) ?? undefined;
       const session = await api.createSession({
         title: title.trim() || defaultTitle(),
         pin: pin.trim(),
@@ -84,21 +82,21 @@ export function HomeView({ onOpenOrganizer, onJoinSession }: HomeViewProps) {
   };
 
   return (
-    <div className="min-h-screen pb-16">
-      <KioskHeader eyebrow="KIOSQUE À COMMANDES" title="ANA">
+    <div className="min-h-dvh pb-16">
+      <KioskHeader eyebrow="Commandes groupées" title="ANA">
         <p className="text-sm font-bold text-ink">
-          Centralise les commandes de pain sucré, pain salé et jus — fini les
-          sondages WhatsApp.
+          Un lien dans le groupe WhatsApp, un espace privé pour chacun, et un
+          seul bon à envoyer au vendeur.
         </p>
       </KioskHeader>
 
-      <main className="mx-auto max-w-2xl px-4 pt-6 space-y-6">
+      <main className="mx-auto max-w-2xl px-4 pt-8 space-y-6">
         {!isSupabaseConfigured && (
-          <div className="card bg-[#FFE7DF] p-4 text-xs font-extrabold text-piment">
+          <Notice>
             Base Supabase non configurée : ajoute <code>VITE_SUPABASE_URL</code>{' '}
             et <code>VITE_SUPABASE_ANON_KEY</code> pour activer les sessions
             partagées en temps réel.
-          </div>
+          </Notice>
         )}
 
         {/* Créer une commande groupée */}
@@ -108,9 +106,7 @@ export function HomeView({ onOpenOrganizer, onJoinSession }: HomeViewProps) {
           </h2>
 
           {error && (
-            <p className="rounded-lg border border-ink bg-[#FFE7DF] p-2.5 text-xs font-extrabold text-piment">
-              {error}
-            </p>
+            <Notice>{error}</Notice>
           )}
 
           <div>
@@ -141,16 +137,21 @@ export function HomeView({ onOpenOrganizer, onJoinSession }: HomeViewProps) {
             </div>
             <div>
               <label htmlFor="new-pin" className="label">
-                <KeyRound className="inline h-3.5 w-3.5 mr-1" />
-                Code PIN organisateur
+                <KeyRound className="inline h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                Ton PIN organisateur
               </label>
               <input
                 id="new-pin"
                 type="text"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
+                autoComplete="off"
+                aria-describedby="new-pin-help"
                 className="field"
               />
+              <p id="new-pin-help" className="mt-1.5 text-sm font-medium text-ink-soft">
+                Gardé sur ce téléphone. Ne le donne pas au groupe.
+              </p>
             </div>
           </div>
 
@@ -186,30 +187,32 @@ export function HomeView({ onOpenOrganizer, onJoinSession }: HomeViewProps) {
           <button
             type="submit"
             disabled={creating || !isSupabaseConfigured}
-            className="btn w-full bg-bissap text-white uppercase py-3"
+            className="btn w-full bg-bissap text-white"
           >
             <Plus className="h-5 w-5" />
-            {creating ? 'Création...' : 'Lancer la session & obtenir le lien'}
+            {creating ? 'Création…' : 'Créer et obtenir le lien'}
           </button>
         </form>
 
         {/* Rejoindre avec un code */}
         <form onSubmit={handleJoin} className="card p-5 space-y-3">
           <h2 className="font-display text-xl uppercase">
-            Rejoindre une session existante
+            <label htmlFor="join-code">J&apos;ai un code</label>
           </h2>
           <div className="flex gap-2">
             <input
+              id="join-code"
               type="text"
+              autoComplete="off"
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-              placeholder="Code (ex: ANA482)"
+              placeholder="K7MPQ2"
               className="field uppercase tracking-widest"
             />
             <button
               type="submit"
               disabled={!joinCode.trim()}
-              className="btn bg-mangue text-ink uppercase shrink-0"
+              className="btn bg-mangue shrink-0"
             >
               Ouvrir
               <ArrowRight className="h-4 w-4" />
@@ -221,7 +224,7 @@ export function HomeView({ onOpenOrganizer, onJoinSession }: HomeViewProps) {
         {recent.length > 0 && (
           <section className="space-y-2.5">
             <h2 className="font-display text-xl uppercase">
-              Mes sessions récentes
+              Mes commandes groupées
             </h2>
             <div className="space-y-2">
               {recent.map((s) => (
@@ -241,12 +244,12 @@ export function HomeView({ onOpenOrganizer, onJoinSession }: HomeViewProps) {
                   </button>
                   <button
                     type="button"
-                    aria-label="Retirer de la liste"
+                    aria-label={`Retirer ${s.title} de la liste`}
                     onClick={() => {
                       forgetOrganizerSession(s.code);
                       setRecent(getOrganizerSessions());
                     }}
-                    className="p-2 text-ink-soft hover:text-piment"
+                    className="flex h-11 w-11 items-center justify-center text-ink-soft hover:text-piment"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

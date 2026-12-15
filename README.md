@@ -1,32 +1,36 @@
-# React + TypeScript + Vite
+# ANA
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Commandes groupées de pain sucré, pain salé et jus. L'organisateur partage **un seul lien** dans
+le groupe WhatsApp ; chaque personne y ouvre **son propre espace**, et l'organisateur obtient le
+bon à envoyer au vendeur.
 
-Currently, two official plugins are available:
+## Comment les espaces sont séparés
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `?s=CODE` : le lien du groupe. À la première visite, le téléphone crée un jeton secret par
+  personne (`src/lib/spaces.ts`). Seul ce jeton permet de lire ou modifier ses commandes.
+- `?s=CODE&admin=1` : l'organisateur, protégé par un PIN. Après 5 erreurs en 15 minutes,
+  l'adresse qui essaie est bloquée.
+- Les tables ne sont jamais lues directement : tout passe par les fonctions SQL de
+  `supabase/migrations`.
 
-## React Compiler
+Effacer les données du navigateur efface le jeton : la commande existe toujours côté
+organisateur, mais la personne ne la retrouve plus sur son téléphone.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Développement
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+cp .env.example .env.local   # clés du projet Supabase
+npm install
+npm run dev
+npm test
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`supabase/tests/espaces_et_pin.sql` vérifie l'isolement et le PIN. À lancer sur une base jetable,
+jamais sur la base en ligne.
+
+## Mise en ligne
+
+Toujours la base **avant** le site, sinon le nouveau site appelle des fonctions inexistantes :
+
+1. `supabase db push`
+2. déployer le site
