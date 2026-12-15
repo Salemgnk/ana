@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Lock } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { Identity } from '../../lib/spaces';
 
 interface IdentityFormProps {
@@ -33,13 +33,7 @@ export function IdentityForm({ initial, disabled, onSubmit, onCancel }: Identity
 
   return (
     <form onSubmit={handleSubmit} noValidate className="card space-y-4 p-5">
-      <div className="space-y-2">
-        <h2 className="font-display text-2xl uppercase">C&apos;est pour qui ?</h2>
-        <p className="flex items-start gap-2 text-sm font-medium text-ink-soft">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-feuille" aria-hidden="true" />
-          Tu ouvres ton propre espace : les autres membres du groupe ne voient pas ta commande.
-        </p>
-      </div>
+      <h2 className="font-display text-2xl uppercase">C&apos;est pour qui ?</h2>
 
       <div>
         <label htmlFor="identity-name" className="label">

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { api, errorMessage } from '../../lib/api';
-import type { Person } from '../../lib/spaces';
+import { personalUrl, type Person } from '../../lib/spaces';
 import type { Cart, MenuCategory, PersonOrder, Session } from '../../types';
 import { cartFromOrder, cartLines, changeQty } from '../../utils/cart';
 import { getOrderTotal } from '../../utils/share';
@@ -10,6 +10,7 @@ import { CartBar } from '../ui/CartBar';
 import { Notice } from '../ui/Notice';
 import { OrderTicket } from './OrderTicket';
 import { PaymentCard } from './PaymentCard';
+import { PersonalLinkCard } from './PersonalLinkCard';
 
 interface PersonalSpaceProps {
   session: Session;
@@ -164,6 +165,7 @@ export function PersonalSpace({
         />
       ))}
       {due > 0 && <PaymentCard session={session} due={due} />}
+      <PersonalLinkCard url={personalUrl(session.code, person.token)} title={session.title} />
       {open && unpaid.length === 0 && (
         <button
           type="button"

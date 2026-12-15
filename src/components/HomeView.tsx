@@ -85,7 +85,7 @@ export function HomeView({ onOpenOrganizer, onJoinSession }: HomeViewProps) {
     <div className="min-h-dvh pb-16">
       <KioskHeader eyebrow="Commandes groupées" title="ANA">
         <p className="text-sm font-bold text-ink">
-          Un lien dans le groupe WhatsApp, un espace privé pour chacun, et un
+          Un lien dans le groupe WhatsApp, un lien personnel pour chacun, et un
           seul bon à envoyer au vendeur.
         </p>
       </KioskHeader>

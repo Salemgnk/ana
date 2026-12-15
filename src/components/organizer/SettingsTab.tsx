@@ -64,7 +64,7 @@ export function SettingsTab({
       <section className="card space-y-3 p-4">
         <h2 className="font-display text-xl uppercase">Le lien du groupe</h2>
         <p className="text-sm font-medium text-ink-soft">
-          Un seul lien pour tous : chacun y ouvre son propre espace.
+          Un seul lien à partager : chacun y obtient ensuite son lien personnel.
         </p>
         <p className="rounded-lg bg-mangue-soft px-3 py-2 text-sm font-semibold break-all select-all">
           {participantUrl}

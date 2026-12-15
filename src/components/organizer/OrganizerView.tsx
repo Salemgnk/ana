@@ -13,6 +13,7 @@ import {
 import { isSessionOpen, useNow } from '../../hooks/useNow';
 import { useOrganizer } from '../../hooks/useSession';
 import { api, errorMessage } from '../../lib/api';
+import { groupUrl } from '../../lib/spaces';
 import type { PersonOrder } from '../../types';
 import { formatFCFA, getOrderTotal } from '../../utils/share';
 import { KioskHeader } from '../KioskHeader';
@@ -145,7 +146,7 @@ export function OrganizerView({
   };
 
   const open = isSessionOpen(session, now);
-  const participantUrl = `${window.location.origin}${window.location.pathname}?s=${session.code}`;
+  const participantUrl = groupUrl(session.code);
   const copyLink = () => void copy(participantUrl, 'Lien du groupe copié');
   const total = orders.reduce((sum, o) => sum + getOrderTotal(o.items), 0);
   const unpaidCount = orders.filter((o) => !o.paid).length;

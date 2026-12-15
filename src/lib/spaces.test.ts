@@ -1,5 +1,8 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { activePerson, getMe, getSpaces, identify, saveSpaces } from './spaces';
+import { getMe, getPeople, parseToken, rememberPerson } from './spaces';
+
+const kofi = { token: crypto.randomUUID(), name: 'Kofi', phone: '07000000' };
+const amina = { token: crypto.randomUUID(), name: 'Amina', phone: '07000001' };
 
 beforeEach(() => {
   const data = new Map<string, string>();
@@ -9,26 +12,23 @@ beforeEach(() => {
   });
 });
 
-test('chaque personne a son propre jeton, retrouvé après rechargement', () => {
-  const kofi = identify(getSpaces('ABC'), { name: ' Kofi ', phone: '07000000' });
-  const both = identify({ ...kofi, activeToken: null }, { name: 'Amina', phone: '07000001' });
-  saveSpaces('ABC', both);
-
-  const reloaded = getSpaces('ABC');
-  expect(reloaded.people.map((p) => p.name)).toEqual(['Kofi', 'Amina']);
-  expect(new Set(reloaded.people.map((p) => p.token)).size).toBe(2);
-  expect(activePerson(reloaded)?.name).toBe('Amina');
-  expect(getSpaces('XYZ').people).toEqual([]);
+test('deux onglets commencés en même temps gardent chacun leur personne', () => {
+  rememberPerson('ABC', { ...kofi, name: '', phone: '' });
+  rememberPerson('ABC', { ...amina, name: '', phone: '' });
+  rememberPerson('ABC', kofi);
+  rememberPerson('ABC', amina);
+  expect(getPeople('ABC')).toEqual([kofi, amina]);
+  expect(getPeople('XYZ')).toEqual([]);
 });
 
-test('corriger son nom garde le même jeton', () => {
-  const before = identify(getSpaces('ABC'), { name: 'Kofy', phone: '07000000' });
-  const after = identify(before, { name: 'Kofi', phone: '07000000' });
-  expect(after.people).toEqual([{ ...before.people[0], name: 'Kofi' }]);
-});
-
-test("une personne invitée ne remplace pas l'identité du propriétaire du téléphone", () => {
-  const kofi = identify(getSpaces('ABC'), { name: 'Kofi', phone: '07000000' });
-  identify({ ...kofi, activeToken: null }, { name: 'Amina', phone: '07000001' });
+test("une personne invitée ne remplace pas l'identité du propriétaire de l'appareil", () => {
+  rememberPerson('ABC', kofi);
+  rememberPerson('ABC', amina);
   expect(getMe().name).toBe('Kofi');
+});
+
+test('parseToken ignore un lien sans jeton ou tronqué', () => {
+  expect(parseToken(`#${kofi.token}`)).toBe(kofi.token);
+  expect(parseToken('')).toBeNull();
+  expect(parseToken(`#${kofi.token.slice(0, 20)}`)).toBeNull();
 });

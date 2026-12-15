@@ -1,20 +1,23 @@
 # ANA
 
 Commandes groupées de pain sucré, pain salé et jus. L'organisateur partage **un seul lien** dans
-le groupe WhatsApp ; chaque personne y ouvre **son propre espace**, et l'organisateur obtient le
+le groupe WhatsApp ; chaque personne y obtient **son lien personnel**, et l'organisateur obtient le
 bon à envoyer au vendeur.
 
-## Comment les espaces sont séparés
+## Comment les commandes sont séparées
 
-- `?s=CODE` : le lien du groupe. À la première visite, le téléphone crée un jeton secret par
-  personne (`src/lib/spaces.ts`). Seul ce jeton permet de lire ou modifier ses commandes.
+- `?s=CODE` : le lien du groupe, identique pour tous. « Commencer ma commande » crée un lien
+  personnel.
+- `?s=CODE#jeton` : le lien personnel (`src/lib/spaces.ts`). Le jeton est la seule clé pour lire
+  ou modifier la commande. Sur un appareil inconnu, ANA demande « Tu es bien … ? » : c'est un
+  garde-fou contre un lien collé par erreur, pas une protection.
 - `?s=CODE&admin=1` : l'organisateur, protégé par un PIN. Après 5 erreurs en 15 minutes,
   l'adresse qui essaie est bloquée.
 - Les tables ne sont jamais lues directement : tout passe par les fonctions SQL de
   `supabase/migrations`.
 
-Effacer les données du navigateur efface le jeton : la commande existe toujours côté
-organisateur, mais la personne ne la retrouve plus sur son téléphone.
+Après avoir effacé les données du navigateur, seul le lien personnel permet de retrouver sa
+commande. L'organisateur, lui, la voit toujours.
 
 ## Développement
 

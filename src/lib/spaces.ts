@@ -1,25 +1,21 @@
 /**
- * Espaces personnels : tout le groupe ouvre le même lien, mais chaque personne possède
- * un jeton secret gardé sur son téléphone. Ce jeton est la seule clé de ses commandes.
+ * Liens personnels. Le lien du groupe (`?s=CODE`) est le même pour tous ; en commençant sa
+ * commande, chacun obtient le sien (`?s=CODE#jeton`). Le jeton est la seule clé de la commande.
+ * Placé après le `#`, il n'est jamais transmis au serveur qui héberge le site.
  */
 
 export interface Person {
   token: string;
+  /** Vide tant que la personne ne s'est pas présentée. */
   name: string;
   phone: string;
-}
-
-export interface SessionSpaces {
-  people: Person[];
-  /** null = espace vierge, la personne doit d'abord se présenter. */
-  activeToken: string | null;
 }
 
 export type Identity = Pick<Person, 'name' | 'phone'>;
 
 const KEY_ME = 'ana.moi';
 const spacesKey = (code: string) => `ana.espaces.${code}`;
-const EMPTY: SessionSpaces = { people: [], activeToken: null };
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -34,40 +30,49 @@ function write(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Stockage refusé (navigation privée) : l'espace ne survivra pas au rechargement.
+    // Stockage refusé : le lien personnel suffit à retrouver la commande.
   }
 }
 
-export function getSpaces(code: string): SessionSpaces {
-  return read(spacesKey(code), EMPTY);
+/** Lit le jeton dans `#jeton` ; null si absent ou abîmé. */
+export function parseToken(hash: string): string | null {
+  const token = hash.replace(/^#/, '').toLowerCase();
+  return UUID.test(token) ? token : null;
 }
 
-export function saveSpaces(code: string, spaces: SessionSpaces) {
-  write(spacesKey(code), spaces);
+export function groupUrl(code: string): string {
+  return `${window.location.origin}${window.location.pathname}?s=${encodeURIComponent(code)}`;
 }
 
-/** Identité du propriétaire du téléphone, pour préremplir les prochaines sessions. */
+export function personalUrl(code: string, token: string): string {
+  return `${groupUrl(code)}#${token}`;
+}
+
+/** Personnes ayant commencé une commande sur cet appareil. */
+export function getPeople(code: string): Person[] {
+  return read<{ people: Person[] }>(spacesKey(code), { people: [] }).people;
+}
+
+/**
+ * Ajoute ou met à jour une personne. Relit toujours le stockage : deux onglets ouverts en
+ * même temps ne doivent pas effacer la personne de l'autre.
+ */
+export function rememberPerson(code: string, person: Person): Person[] {
+  const clean = { ...person, name: person.name.trim(), phone: person.phone.trim() };
+  const saved = getPeople(code);
+  const people = saved.some((p) => p.token === clean.token)
+    ? saved.map((p) => (p.token === clean.token ? clean : p))
+    : [...saved, clean];
+  write(spacesKey(code), { people });
+
+  // La première personne de la session est considérée comme propriétaire de l'appareil.
+  if (clean.name && people.find((p) => p.name)?.token === clean.token) {
+    write(KEY_ME, { name: clean.name, phone: clean.phone });
+  }
+  return people;
+}
+
+/** Identité du propriétaire de l'appareil, pour préremplir les prochaines sessions. */
 export function getMe(): Identity {
   return read(KEY_ME, { name: '', phone: '' });
-}
-
-export function activePerson(spaces: SessionSpaces): Person | null {
-  return spaces.people.find((p) => p.token === spaces.activeToken) ?? null;
-}
-
-/** Corrige la personne active, ou crée un nouvel espace si l'on part d'un espace vierge. */
-export function identify(spaces: SessionSpaces, identity: Identity): SessionSpaces {
-  const clean = { name: identity.name.trim(), phone: identity.phone.trim() };
-  const current = activePerson(spaces);
-  // La première personne de la session est considérée comme propriétaire du téléphone.
-  if (spaces.people.length === 0 || current === spaces.people[0]) write(KEY_ME, clean);
-
-  if (current) {
-    return {
-      ...spaces,
-      people: spaces.people.map((p) => (p === current ? { ...p, ...clean } : p)),
-    };
-  }
-  const person: Person = { token: crypto.randomUUID(), ...clean };
-  return { people: [...spaces.people, person], activeToken: person.token };
 }
